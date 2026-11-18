@@ -7,55 +7,13 @@ import 'package:reaxit/api/exceptions.dart';
 import 'package:reaxit/blocs.dart';
 import 'package:reaxit/blocs/photos_cubit.dart';
 import 'package:reaxit/models/photo.dart';
+import 'package:reaxit/ui/widgets/album_photo_grid.dart';
 import 'package:reaxit/ui/widgets/app_bar.dart';
-import 'package:reaxit/ui/widgets/gallery.dart';
 import 'package:reaxit/ui/widgets/photo_tile.dart';
 
 typedef PhotosState = DetailState<InnerListState<AlbumPhoto>>;
 
 class FaceDetectionScreen extends StatelessWidget {
-  void _openGallery(BuildContext context, int index) {
-    final cubit = context
-        .read<
-          FaceDetectionPhotosCubit
-        >(); // BlocProvider.of<PhotosCubit>(context);
-    showDialog(
-      context: context,
-      useSafeArea: false,
-      barrierColor: Colors.black.withValues(alpha: 0.92),
-      builder: (context) {
-        return BlocProvider.value(
-          value: cubit,
-          child: BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
-            buildWhen: (previous, current) => switch (current) {
-              LoadingState _ || LoadingResultState _ => false,
-              _ => true,
-            },
-            builder: (context, state) {
-              late final List<AlbumPhoto> results;
-              late final int count;
-              switch (state) {
-                case ResultState(
-                  result: InnerListState(results: final res, count: final cnt),
-                ):
-                  results = res;
-                  count = cnt;
-                case _:
-                  results = [];
-                  count = 0;
-              }
-
-              return Gallery<FaceDetectionPhotosCubit>(
-                photos: results,
-                initialPage: index,
-                photoAmount: count,
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,8 +156,8 @@ class FaceDetectionScreen extends StatelessWidget {
                                         final messenger = ScaffoldMessenger.of(
                                           context,
                                         );
-                                        uploadPhotoMakePhoto(
-                                          context,
+                                        pickAndUploadPhoto(
+                                          ImageSource.camera,
                                           referenceCubit,
                                           messenger,
                                         );
@@ -212,8 +170,8 @@ class FaceDetectionScreen extends StatelessWidget {
                                         final messenger = ScaffoldMessenger.of(
                                           context,
                                         );
-                                        uploadPhotoGallery(
-                                          context,
+                                        pickAndUploadPhoto(
+                                          ImageSource.gallery,
                                           referenceCubit,
                                           messenger,
                                         );
@@ -273,23 +231,9 @@ class FaceDetectionScreen extends StatelessWidget {
                       _ => <AlbumPhoto>[],
                     };
 
-                    return SliverPadding(
-                      padding: const EdgeInsets.all(8),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                            ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => PhotoTile(
-                            photo: photos[index],
-                            openGallery: () => _openGallery(context, index),
-                          ),
-                          childCount: photos.length,
-                        ),
-                      ),
+                    return AlbumPhotoGrid<FaceDetectionPhotosCubit>(
+                      createCubit: (api) => FaceDetectionPhotosCubit(api),
+                      photos: photos,
                     );
                   },
                 ),
@@ -380,26 +324,17 @@ class FaceDetectionScreen extends StatelessWidget {
     }
   }
 
-  Future<void> uploadPhotoMakePhoto(
-    BuildContext context,
+  Future<void> pickAndUploadPhoto(
+    ImageSource source,
     ReferencePhotosCubit cubit,
     ScaffoldMessengerState messenger,
   ) async {
     final picker = ImagePicker();
+
     final pickedFile = await picker.pickImage(
-      source: ImageSource.camera,
+      source: source,
       preferredCameraDevice: CameraDevice.front,
     );
-    await uploadPhoto(pickedFile, cubit, messenger);
-  }
-
-  Future<void> uploadPhotoGallery(
-    BuildContext context,
-    ReferencePhotosCubit cubit,
-    ScaffoldMessengerState messenger,
-  ) async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
 
     await uploadPhoto(pickedFile, cubit, messenger);
   }
