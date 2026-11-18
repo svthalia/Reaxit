@@ -30,13 +30,59 @@ abstract class PhotosCubit<T> extends SingleListCubit<T> {
 
   @override
   ListState<T> empty(String? query) =>
-      const ErrorState('No liked photos found.');
+      const ErrorState('No photos found.');
 }
+
+abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
+    implements GalleryCubit<ListState<AlbumPhoto>> {
+  AlbumPhotosCubit(super.api);
+
+  @override
+  Future<void> updateLike({required bool liked, required int index}) async {
+    switch (super.state) {
+      case LoadingState():
+      case ErrorState():
+        return;
+      case ResultState<InnerListState<AlbumPhoto>>(result: final state):
+        assert(index < state.results.length);
+
+        final oldState = super.state;
+        final oldPhoto = state.results[index];
+
+        if (oldPhoto.liked == liked) return;
+
+        // Emit expected state after (un)liking.
+        AlbumPhoto newphoto = oldPhoto.copyWith(
+          liked: liked,
+          numLikes: oldPhoto.numLikes + (liked ? 1 : -1),
+        );
+
+        List<AlbumPhoto> newphotos = state.results;
+        newphotos[index] = newphoto;
+
+        emit(
+          ResultState(state.copyWith(results: newphotos, isDone: state.isDone)),
+        );
+
+        try {
+          await api.updateLiked(newphoto.pk, liked);
+
+          // If a photo is succesfully unliked, the offset should decrease by 1
+          // so the next page is loaded correctly.
+          extraOffset += liked ? 1 : -1;
+        } on ApiException {
+          // Revert to state before (un)liking.
+          emit(oldState);
+          rethrow;
+        }
+    }
+  }
+}
+
 
 typedef LikedPhotosState = ListState<AlbumPhoto>;
 
-class LikedPhotosCubit extends PhotosCubit<AlbumPhoto>
-    implements GalleryCubit<ListState<AlbumPhoto>> {
+class LikedPhotosCubit extends AlbumPhotosCubit {
   LikedPhotosCubit(super.api);
 
   @override
@@ -46,52 +92,11 @@ class LikedPhotosCubit extends PhotosCubit<AlbumPhoto>
   }) {
     return api.getLikedPhotos(limit: limit, offset: offset);
   }
-
-  @override
-  Future<void> updateLike({required bool liked, required int index}) async {
-    switch (super.state) {
-      case LoadingState():
-      case ErrorState():
-        return;
-      case ResultState<InnerListState<AlbumPhoto>>(result: final state):
-        assert(index < state.results.length);
-
-        final oldState = super.state;
-        final oldPhoto = state.results[index];
-
-        if (oldPhoto.liked == liked) return;
-
-        // Emit expected state after (un)liking.
-        AlbumPhoto newphoto = oldPhoto.copyWith(
-          liked: liked,
-          numLikes: oldPhoto.numLikes + (liked ? 1 : -1),
-        );
-
-        List<AlbumPhoto> newphotos = state.results;
-        newphotos[index] = newphoto;
-
-        emit(
-          ResultState(state.copyWith(results: newphotos, isDone: state.isDone)),
-        );
-
-        try {
-          await api.updateLiked(newphoto.pk, liked);
-
-          // If a photo is succesfully unliked, the offset should decrease by 1
-          // so the next page is loaded correctly.
-          extraOffset += liked ? 1 : -1;
-        } on ApiException {
-          // Revert to state before (un)liking.
-          emit(oldState);
-          rethrow;
-        }
-    }
-  }
 }
 
 typedef FaceDetectionPhotosState = ListState<AlbumPhoto>;
 
-class FaceDetectionPhotosCubit extends PhotosCubit<AlbumPhoto>
+class FaceDetectionPhotosCubit extends AlbumPhotosCubit
     implements GalleryCubit<ListState<AlbumPhoto>> {
   FaceDetectionPhotosCubit(super.api);
 
@@ -101,47 +106,6 @@ class FaceDetectionPhotosCubit extends PhotosCubit<AlbumPhoto>
     required int offset,
   }) {
     return api.getFaceDetectionMatches(limit: limit, offset: offset);
-  }
-
-  @override
-  Future<void> updateLike({required bool liked, required int index}) async {
-    switch (super.state) {
-      case LoadingState():
-      case ErrorState():
-        return;
-      case ResultState<InnerListState<AlbumPhoto>>(result: final state):
-        assert(index < state.results.length);
-
-        final oldState = super.state;
-        final oldPhoto = state.results[index];
-
-        if (oldPhoto.liked == liked) return;
-
-        // Emit expected state after (un)liking.
-        AlbumPhoto newphoto = oldPhoto.copyWith(
-          liked: liked,
-          numLikes: oldPhoto.numLikes + (liked ? 1 : -1),
-        );
-
-        List<AlbumPhoto> newphotos = state.results;
-        newphotos[index] = newphoto;
-
-        emit(
-          ResultState(state.copyWith(results: newphotos, isDone: state.isDone)),
-        );
-
-        try {
-          await api.updateLiked(newphoto.pk, liked);
-
-          // If a photo is succesfully unliked, the offset should decrease by 1
-          // so the next page is loaded correctly.
-          extraOffset += liked ? 1 : -1;
-        } on ApiException {
-          // Revert to state before (un)liking.
-          emit(oldState);
-          rethrow;
-        }
-    }
   }
 }
 
