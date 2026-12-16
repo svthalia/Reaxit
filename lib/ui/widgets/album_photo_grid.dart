@@ -1,27 +1,18 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:reaxit/api/api_repository.dart';
 import 'package:reaxit/blocs.dart';
 import 'package:reaxit/blocs/photos_cubit.dart';
 import 'package:reaxit/models/photo.dart';
-import 'package:reaxit/ui/widgets/app_bar.dart';
 import 'package:reaxit/ui/widgets/gallery.dart';
-import 'package:reaxit/ui/widgets/paginated_scroll_view.dart';
 import 'package:reaxit/ui/widgets/photo_tile.dart';
 
 class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
-  final T Function(ApiRepository) createCubit;
+  final T cubit;
   final List<AlbumPhoto> photos;
 
-  const AlbumPhotoGrid({
-    required this.createCubit,
-    required this.photos,
-    super.key,
-  });
+  const AlbumPhotoGrid({required this.cubit, required this.photos, super.key});
 
   void _openGallery(BuildContext context, int index) {
-    final cubit = BlocProvider.of<T>(context);
     showDialog(
       context: context,
       useSafeArea: false,
@@ -62,27 +53,22 @@ class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-        create: (context) =>
-            createCubit(RepositoryProvider.of<ApiRepository>(context))
-              ..load(),
-        child: SliverPadding(
-          padding: const EdgeInsets.all(8),
-          sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => PhotoTile(
-                  photo: photos[index],
-                  openGallery: () => _openGallery(context, index),
-                ),
-                childCount: photos.length,
-              ),
-            ),
+    return SliverPadding(
+      padding: const EdgeInsets.all(8),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => PhotoTile(
+            photo: photos[index],
+            openGallery: () => _openGallery(context, index),
           ),
-      );
+          childCount: photos.length,
+        ),
+      ),
+    );
   }
 }

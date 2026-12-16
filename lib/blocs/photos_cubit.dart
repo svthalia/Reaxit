@@ -29,13 +29,14 @@ abstract class PhotosCubit<T> extends SingleListCubit<T> {
       getResults(oldstate) + downResults;
 
   @override
-  ListState<T> empty(String? query) =>
-      const ErrorState('No photos found.');
+  ListState<T> empty(String? query) => const ErrorState('No photos found.');
 }
 
 abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
     implements GalleryCubit<ListState<AlbumPhoto>> {
   AlbumPhotosCubit(super.api);
+
+  bool get likeChangesAffectResultSet => false;
 
   @override
   Future<void> updateLike({required bool liked, required int index}) async {
@@ -67,9 +68,9 @@ abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
         try {
           await api.updateLiked(newphoto.pk, liked);
 
-          // If a photo is succesfully unliked, the offset should decrease by 1
-          // so the next page is loaded correctly.
-          extraOffset += liked ? 1 : -1;
+          if (likeChangesAffectResultSet) {
+            extraOffset += liked ? 1 : -1;
+          }
         } on ApiException {
           // Revert to state before (un)liking.
           emit(oldState);
@@ -79,11 +80,13 @@ abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
   }
 }
 
-
 typedef LikedPhotosState = ListState<AlbumPhoto>;
 
 class LikedPhotosCubit extends AlbumPhotosCubit {
   LikedPhotosCubit(super.api);
+
+  @override
+  bool get likeChangesAffectResultSet => true;
 
   @override
   Future<ListResponse<AlbumPhoto>> fetchPhotos({

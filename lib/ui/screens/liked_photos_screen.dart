@@ -1,15 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaxit/api/api_repository.dart';
-import 'package:reaxit/blocs/detail_state.dart';
-import 'package:reaxit/blocs/list_state.dart';
 import 'package:reaxit/blocs/photos_cubit.dart';
 import 'package:reaxit/models/photo.dart';
 import 'package:reaxit/ui/widgets/album_photo_grid.dart';
 import 'package:reaxit/ui/widgets/app_bar.dart';
 import 'package:reaxit/ui/widgets/paginated_scroll_view.dart';
-
-typedef PhotosState = DetailState<InnerListState<AlbumPhoto>>;
 
 class LikedPhotosScreen extends StatelessWidget {
   const LikedPhotosScreen({super.key});
@@ -25,13 +21,12 @@ class LikedPhotosScreen extends StatelessWidget {
         child: PaginatedScrollView<LikedPhotosCubit, AlbumPhoto>(
           resultsBuilder: (context, photos) => [
             AlbumPhotoGrid<LikedPhotosCubit>(
-              createCubit: (api) => LikedPhotosCubit(api),
+              cubit: context.read<LikedPhotosCubit>(),
               photos: photos,
-            )
+            ),
           ],
         ),
       ),
-      // createCubit: (api) => LikedPhotosCubit(api),
     );
   }
 }

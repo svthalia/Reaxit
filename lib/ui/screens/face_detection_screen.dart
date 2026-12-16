@@ -9,12 +9,12 @@ import 'package:reaxit/blocs/photos_cubit.dart';
 import 'package:reaxit/models/photo.dart';
 import 'package:reaxit/ui/widgets/album_photo_grid.dart';
 import 'package:reaxit/ui/widgets/app_bar.dart';
+import 'package:reaxit/ui/widgets/error_scroll_view.dart';
 import 'package:reaxit/ui/widgets/photo_tile.dart';
 
 typedef PhotosState = DetailState<InnerListState<AlbumPhoto>>;
 
 class FaceDetectionScreen extends StatelessWidget {
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -45,205 +45,259 @@ class FaceDetectionScreen extends StatelessWidget {
         ],
         child: Builder(
           builder: (context) {
-            return CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            'REFERENCE PHOTOS',
-                            style: textTheme.titleLarge,
-                          ),
-                        ),
-                        Divider(height: 8),
-                      ],
-                    ),
-                  ),
-                ),
-
-                BlocBuilder<ReferencePhotosCubit, ListState<CoverPhoto>>(
-                  builder: (context, state) {
-                    final photos = switch (state) {
-                      ResultState(
-                        result: InnerListState(
-                          results: final List<CoverPhoto> results,
-                        ),
-                      ) =>
-                        results,
-                      _ => <CoverPhoto>[],
-                    };
-
-                    if (photos.isEmpty) {
-                      return SliverPadding(
-                        padding: EdgeInsets.all(8),
-                        sliver: SliverToBoxAdapter(
-                          child: Column(
-                            children: <Widget>[
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: Text(
-                                  'No reference photos available.',
-                                  style: textTheme.titleLarge,
-                                ),
-                              ),
-                              Text(
-                                "Upload a reference photo of yourself and we'll look for other photos you appear on. Note that for the best result, this photo should contain only your face. A reference photo with multiple faces on it will be rejected. It may take some time until we have processed your reference photos. \n",
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    return SliverPadding(
-                      padding: const EdgeInsets.all(8),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
+            return NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.metrics.axis == Axis.vertical &&
+                    notification.metrics.extentAfter < 300) {
+                  context.read<FaceDetectionPhotosCubit>().more();
+                }
+                return false;
+              },
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Text(
+                              'REFERENCE PHOTOS',
+                              style: textTheme.titleLarge,
                             ),
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => PhotoTile(
-                            photo: photos[index],
-                            openGallery: () =>
-                                _openGalleryReferencePhoto(context, index),
                           ),
-                          childCount: photos.length,
-                        ),
+                          Divider(height: 8),
+                        ],
                       ),
-                    );
-                  },
-                ),
-
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 16,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Text(
-                            'Tap on a reference photo to remove it.',
-                            style: textTheme.bodyMedium,
+                  ),
+
+                  BlocBuilder<ReferencePhotosCubit, ListState<CoverPhoto>>(
+                    builder: (context, state) {
+                      final cubit = context.read<ReferencePhotosCubit>();
+                      return switch (state) {
+                        ResultState(
+                          result: InnerListState(
+                            results: final List<CoverPhoto> results,
                           ),
-                        ),
-                        ElevatedButton(
-                          onPressed: () {
-                            final referenceCubit = context
-                                .read<ReferencePhotosCubit>();
-                            showDialog(
-                              context: context,
-                              builder: (context) {
-                                return AlertDialog(
-                                  title: const Text('Add reference photo'),
-                                  content: const Text(
-                                    'How do you want to add a reference photo?',
+                        ) =>
+                          results.isEmpty
+                              ? _noReferencePhotos(textTheme)
+                              : SliverPadding(
+                                  padding: const EdgeInsets.all(8),
+                                  sliver: SliverGrid(
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 3,
+                                          mainAxisSpacing: 8,
+                                          crossAxisSpacing: 8,
+                                        ),
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) => PhotoTile(
+                                        photo: results[index],
+                                        openGallery: () =>
+                                            _openGalleryReferencePhoto(
+                                              context,
+                                              index,
+                                            ),
+                                      ),
+                                      childCount: results.length,
+                                    ),
                                   ),
-                                  actions: <Widget>[
-                                    TextButton(
-                                      child: const Text('Take a new photo'),
-                                      onPressed: () {
-                                        final messenger = ScaffoldMessenger.of(
-                                          context,
-                                        );
-                                        pickAndUploadPhoto(
-                                          ImageSource.camera,
-                                          referenceCubit,
-                                          messenger,
-                                        );
-                                        Navigator.of(context).pop();
-                                      },
-                                    ),
-                                    TextButton(
-                                      child: const Text('Upload from gallery'),
-                                      onPressed: () {
-                                        final messenger = ScaffoldMessenger.of(
-                                          context,
-                                        );
-                                        pickAndUploadPhoto(
-                                          ImageSource.gallery,
-                                          referenceCubit,
-                                          messenger,
-                                        );
-                                        Navigator.of(context).pop();
-                                      },
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('Upload New Reference Photo '),
-                              Icon(Icons.file_upload_rounded),
-                            ],
-                          ),
+                                ),
+                        ErrorState(message: 'No photos found.') =>
+                          _noReferencePhotos(textTheme),
+                        ErrorState(message: final message) => _errorSliver(
+                          message,
+                          cubit.load,
                         ),
-                      ],
+                        _ => const SliverToBoxAdapter(
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      };
+                    },
+                  ),
+
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 16,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Text(
+                              'Tap on a reference photo to remove it.',
+                              style: textTheme.bodyMedium,
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: () {
+                              final referenceCubit = context
+                                  .read<ReferencePhotosCubit>();
+                              showDialog(
+                                context: context,
+                                builder: (context) {
+                                  return AlertDialog(
+                                    title: const Text('Add reference photo'),
+                                    content: const Text(
+                                      'How do you want to add a reference photo?',
+                                    ),
+                                    actions: <Widget>[
+                                      TextButton(
+                                        child: const Text('Take a new photo'),
+                                        onPressed: () {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          pickAndUploadPhoto(
+                                            ImageSource.camera,
+                                            referenceCubit,
+                                            messenger,
+                                          );
+                                          Navigator.of(context).pop();
+                                        },
+                                      ),
+                                      TextButton(
+                                        child: const Text(
+                                          'Upload from gallery',
+                                        ),
+                                        onPressed: () {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          pickAndUploadPhoto(
+                                            ImageSource.gallery,
+                                            referenceCubit,
+                                            messenger,
+                                          );
+                                          Navigator.of(context).pop();
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('Upload New Reference Photo '),
+                                Icon(Icons.file_upload_rounded),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Divider(height: 0),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            "PHOTOS YOU'RE ON",
-                            style: textTheme.titleLarge,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Divider(height: 0),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Text(
+                              "PHOTOS YOU'RE ON",
+                              style: textTheme.titleLarge,
+                            ),
                           ),
-                        ),
-                        Divider(height: 0),
-                      ],
+                          Divider(height: 0),
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
-                  builder: (context, state) {
-                    final photos = switch (state) {
-                      ResultState(
-                        result: InnerListState(
-                          results: final List<AlbumPhoto> results,
+                  BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
+                    builder: (context, state) {
+                      final cubit = context.read<FaceDetectionPhotosCubit>();
+                      return switch (state) {
+                        ResultState(
+                          result: InnerListState(
+                            results: final List<AlbumPhoto> results,
+                          ),
+                        ) =>
+                          results.isEmpty
+                              ? _emptyMatches()
+                              : AlbumPhotoGrid<FaceDetectionPhotosCubit>(
+                                  cubit: cubit,
+                                  photos: results,
+                                ),
+                        ErrorState(message: 'No photos found.') =>
+                          _emptyMatches(),
+                        ErrorState(message: final message) => _errorSliver(
+                          message,
+                          cubit.load,
                         ),
-                      ) =>
-                        results,
-                      _ => <AlbumPhoto>[],
-                    };
-
-                    return AlbumPhotoGrid<FaceDetectionPhotosCubit>(
-                      createCubit: (api) => FaceDetectionPhotosCubit(api),
-                      photos: photos,
-                    );
-                  },
-                ),
-              ],
+                        _ => const SliverToBoxAdapter(
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      };
+                    },
+                  ),
+                  BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
+                    builder: (context, state) {
+                      if (state case ResultState(
+                        result: InnerListState(isLoadingMore: true),
+                      )) {
+                        return const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        );
+                      }
+                      return const SliverToBoxAdapter(child: SizedBox.shrink());
+                    },
+                  ),
+                ],
+              ),
             );
           },
         ),
       ),
     );
   }
+
+  Widget _noReferencePhotos(TextTheme textTheme) => SliverPadding(
+    padding: const EdgeInsets.all(8),
+    sliver: SliverToBoxAdapter(
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              'No reference photos available.',
+              style: textTheme.titleLarge,
+            ),
+          ),
+          const Text(
+            "Upload a reference photo of yourself and we'll look for other photos you appear on. Note that for the best result, this photo should contain only your face. A reference photo with multiple faces on it will be rejected. It may take some time until we have processed your reference photos.\n",
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _emptyMatches() => const SliverToBoxAdapter(
+    child: Padding(
+      padding: EdgeInsets.all(16),
+      child: Text('No photos found.'),
+    ),
+  );
+
+  Widget _errorSliver(String message, Future<void> Function() retry) =>
+      SliverToBoxAdapter(child: ErrorScrollView(message, retry: retry));
 
   void _openGalleryReferencePhoto(BuildContext context, int index) {
     final cubit = context.read<ReferencePhotosCubit>();
@@ -302,6 +356,7 @@ class FaceDetectionScreen extends StatelessWidget {
       uiSettings: [IOSUiSettings(title: 'Crop')],
       compressFormat: ImageCompressFormat.jpg,
     );
+    if (croppedFile == null) return;
 
     messenger.showSnackBar(
       const SnackBar(
@@ -311,14 +366,16 @@ class FaceDetectionScreen extends StatelessWidget {
     );
 
     try {
-      await cubit.updateReferencePhoto(croppedFile!);
+      await cubit.updateReferencePhoto(croppedFile);
       messenger.hideCurrentSnackBar();
     } on ApiException {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('Uploading your reference photo.'),
+          content: Text(
+            'Something went wrong while uploading your reference photo.',
+          ),
         ),
       );
     }
