@@ -5,6 +5,8 @@ import 'package:reaxit/blocs/list_cubit.dart';
 import 'package:reaxit/models.dart';
 import 'package:reaxit/ui/widgets/gallery.dart';
 
+typedef GalleryState = ListState<AlbumPhoto>;
+
 abstract class PhotosCubit<T> extends SingleListCubit<T> {
   static const int firstPageSize = 60;
   static const int pageSize = 30;
@@ -33,7 +35,7 @@ abstract class PhotosCubit<T> extends SingleListCubit<T> {
 }
 
 abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
-    implements GalleryCubit<ListState<AlbumPhoto>> {
+    implements GalleryCubit<GalleryState> {
   AlbumPhotosCubit(super.api);
 
   bool get likeChangesAffectResultSet => false;
@@ -80,7 +82,6 @@ abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
   }
 }
 
-typedef LikedPhotosState = ListState<AlbumPhoto>;
 
 class LikedPhotosCubit extends AlbumPhotosCubit {
   LikedPhotosCubit(super.api);
@@ -97,10 +98,8 @@ class LikedPhotosCubit extends AlbumPhotosCubit {
   }
 }
 
-typedef FaceDetectionPhotosState = ListState<AlbumPhoto>;
 
-class FaceDetectionPhotosCubit extends AlbumPhotosCubit
-    implements GalleryCubit<ListState<AlbumPhoto>> {
+class FaceDetectionPhotosCubit extends AlbumPhotosCubit {
   FaceDetectionPhotosCubit(super.api);
 
   @override
@@ -112,7 +111,6 @@ class FaceDetectionPhotosCubit extends AlbumPhotosCubit
   }
 }
 
-typedef ReferencePhotosState = ListState<CoverPhoto>;
 
 class ReferencePhotosCubit extends PhotosCubit<CoverPhoto> {
   ReferencePhotosCubit(super.api);

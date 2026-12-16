@@ -20,7 +20,7 @@ class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
       builder: (context) {
         return BlocProvider.value(
           value: cubit,
-          child: BlocBuilder<T, ListState<AlbumPhoto>>(
+          child: BlocBuilder<T, GalleryState>(
             buildWhen: (previous, current) => switch (current) {
               LoadingState _ || LoadingResultState _ => false,
               _ => true,

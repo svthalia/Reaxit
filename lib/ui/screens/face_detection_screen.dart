@@ -12,8 +12,6 @@ import 'package:reaxit/ui/widgets/app_bar.dart';
 import 'package:reaxit/ui/widgets/error_scroll_view.dart';
 import 'package:reaxit/ui/widgets/photo_tile.dart';
 
-typedef PhotosState = DetailState<InnerListState<AlbumPhoto>>;
-
 class FaceDetectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -218,7 +216,7 @@ class FaceDetectionScreen extends StatelessWidget {
                     ),
                   ),
 
-                  BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
+                  BlocBuilder<FaceDetectionPhotosCubit, GalleryState>(
                     builder: (context, state) {
                       final cubit = context.read<FaceDetectionPhotosCubit>();
                       return switch (state) {
@@ -245,7 +243,7 @@ class FaceDetectionScreen extends StatelessWidget {
                       };
                     },
                   ),
-                  BlocBuilder<FaceDetectionPhotosCubit, PhotosState>(
+                  BlocBuilder<FaceDetectionPhotosCubit, GalleryState>(
                     builder: (context, state) {
                       if (state case ResultState(
                         result: InnerListState(isLoadingMore: true),
