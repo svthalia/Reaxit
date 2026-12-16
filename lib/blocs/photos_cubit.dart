@@ -82,7 +82,6 @@ abstract class AlbumPhotosCubit extends PhotosCubit<AlbumPhoto>
   }
 }
 
-
 class LikedPhotosCubit extends AlbumPhotosCubit {
   LikedPhotosCubit(super.api);
 
@@ -98,7 +97,6 @@ class LikedPhotosCubit extends AlbumPhotosCubit {
   }
 }
 
-
 class FaceDetectionPhotosCubit extends AlbumPhotosCubit {
   FaceDetectionPhotosCubit(super.api);
 
@@ -110,7 +108,6 @@ class FaceDetectionPhotosCubit extends AlbumPhotosCubit {
     return api.getFaceDetectionMatches(limit: limit, offset: offset);
   }
 }
-
 
 class ReferencePhotosCubit extends PhotosCubit<CoverPhoto> {
   ReferencePhotosCubit(super.api);
