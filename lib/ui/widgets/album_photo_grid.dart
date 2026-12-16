@@ -7,12 +7,11 @@ import 'package:reaxit/ui/widgets/gallery.dart';
 import 'package:reaxit/ui/widgets/photo_tile.dart';
 
 class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
-  final T cubit;
   final List<AlbumPhoto> photos;
 
-  const AlbumPhotoGrid({required this.cubit, required this.photos, super.key});
+  const AlbumPhotoGrid({required this.photos, super.key});
 
-  void _openGallery(BuildContext context, int index) {
+  void _openGallery(BuildContext context, T cubit, int index) {
     showDialog(
       context: context,
       useSafeArea: false,
@@ -53,6 +52,9 @@ class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cubit = BlocProvider.of<T>(context);
+    final gridContext = context;
+
     return SliverPadding(
       padding: const EdgeInsets.all(8),
       sliver: SliverGrid(
@@ -64,7 +66,7 @@ class AlbumPhotoGrid<T extends AlbumPhotosCubit> extends StatelessWidget {
         delegate: SliverChildBuilderDelegate(
           (context, index) => PhotoTile(
             photo: photos[index],
-            openGallery: () => _openGallery(context, index),
+            openGallery: () => _openGallery(gridContext, cubit, index),
           ),
           childCount: photos.length,
         ),

@@ -228,7 +228,6 @@ class FaceDetectionScreen extends StatelessWidget {
                           results.isEmpty
                               ? _emptyMatches()
                               : AlbumPhotoGrid<FaceDetectionPhotosCubit>(
-                                  cubit: cubit,
                                   photos: results,
                                 ),
                         ErrorState(message: 'No photos found.') =>

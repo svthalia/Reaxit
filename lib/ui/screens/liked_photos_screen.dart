@@ -20,10 +20,7 @@ class LikedPhotosScreen extends StatelessWidget {
               ..load(),
         child: PaginatedScrollView<LikedPhotosCubit, AlbumPhoto>(
           resultsBuilder: (context, photos) => [
-            AlbumPhotoGrid<LikedPhotosCubit>(
-              cubit: context.read<LikedPhotosCubit>(),
-              photos: photos,
-            ),
+            AlbumPhotoGrid<LikedPhotosCubit>(photos: photos),
           ],
         ),
       ),
